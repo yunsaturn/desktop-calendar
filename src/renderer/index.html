@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko" data-text="light">
+  <head>
+    <meta charset="utf-8" />
+    <!-- 이 앱 안의 파일만 실행한다. 일정 제목에 코드가 섞여 들어와도 실행되지 않는다. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'" />
+    <title>바탕화면 캘린더</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="board">
+      <header class="top">
+        <h1>
+          <button id="open-picker" popovertarget="picker" title="다른 달 고르기"><span id="month"></span><span id="year"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg></button>
+        </h1>
+        <strong class="demo" id="demo" hidden>연습 모드 · 네이버에 저장되지 않아요</strong>
+        <nav aria-label="달 이동">
+          <button class="icon" id="previous" aria-label="이전 달"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5" /></svg></button>
+          <button class="text" id="today">오늘</button>
+          <button class="icon" id="next" aria-label="다음 달"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5" /></svg></button>
+        </nav>
+        <div class="calendars" id="calendars" role="group" aria-label="보여줄 캘린더"></div>
+        <button class="text" id="sync" title="눌러서 지금 동기화"></button>
+        <button class="icon" id="add" aria-label="일정 추가" title="일정 추가"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" /></svg></button>
+        <button class="icon" id="open-settings" aria-label="설정" title="설정"><svg viewBox="0 0 20 20"><path d="M3 6h8M15 6h2M3 14h2M9 14h8" /><circle cx="13" cy="6" r="2" /><circle cx="7" cy="14" r="2" /></svg></button>
+      </header>
+      <div class="weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="weeks" id="weeks"></div>
+    </main>
+
+    <div id="picker" popover role="dialog" aria-label="다른 달 고르기">
+      <div id="picker-years" role="group" aria-label="연도"></div>
+      <div id="picker-months" role="group" aria-label="월"></div>
+    </div>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form method="dialog">
+        <h2 id="editor-title"></h2>
+        <fieldset class="scope" id="scope">
+          <legend>반복 일정이에요. 어디까지 바꿀까요?</legend>
+          <label><input type="radio" name="scope" value="one" checked /> 이 일정만</label>
+          <label><input type="radio" name="scope" value="all" /> 반복 전체</label>
+          <p class="hint" id="scope-hint">반복 전체는 제목, 장소, 메모만 바꿀 수 있어요. 날짜와 시간은 네이버 캘린더에서 바꿔 주세요.</p>
+        </fieldset>
+        <label class="field">제목<input name="title" required maxlength="200" autocomplete="off" /></label>
+        <label class="field">캘린더<span class="with-dot" id="calendar-dot"><span class="dot"></span><select name="calendar"></select></span></label>
+        <label class="check"><input type="checkbox" name="allDay" /> 종일</label>
+        <div class="pair">
+          <label class="field">시작<input type="date" name="startDate" required /></label>
+          <label class="field time">시각<input type="time" name="startTime" required /></label>
+        </div>
+        <div class="pair">
+          <label class="field">끝<input type="date" name="endDate" required /></label>
+          <label class="field time">시각<input type="time" name="endTime" required /></label>
+        </div>
+        <label class="field" id="repeat-field">반복<select name="repeat">
+          <option value="">안 함</option>
+          <option value="DAILY">매일</option>
+          <option value="WEEKLY">매주</option>
+          <option value="MONTHLY">매월</option>
+          <option value="YEARLY">매년</option>
+        </select></label>
+        <label class="field">장소<input name="location" maxlength="200" autocomplete="off" /></label>
+        <label class="field">메모<textarea name="memo" rows="2"></textarea></label>
+        <p class="error" role="alert"></p>
+        <div class="confirm" id="delete-confirm" hidden>
+          <p></p>
+          <button type="button" class="danger" id="delete-now">삭제</button>
+          <button type="button" id="delete-cancel">그대로 두기</button>
+        </div>
+        <footer>
+          <button type="button" class="danger quiet" id="delete">삭제</button>
+          <span class="spacer"></span>
+          <button type="button" data-close>닫기</button>
+          <button type="submit" class="primary">저장</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="day" aria-labelledby="day-title">
+      <h2 id="day-title"></h2>
+      <div class="day-events" id="day-events"></div>
+      <footer>
+        <button type="button" id="day-add">일정 추가</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>닫기</button>
+      </footer>
+    </dialog>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title">설정</h2>
+        <button type="button" class="icon" data-close aria-label="설정 닫기"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
+      </header>
+      <div class="presets" id="presets" role="group" aria-label="색 조합"></div>
+      <div class="colors" id="board-colors"></div>
+      <label class="field">배경 진하기 <output id="opacity-value"></output><input type="range" id="opacity" min="0" max="100" step="5" /></label>
+      <p class="hint" id="opacity-hint">지금은 배경이 투명해서 배경색이 거의 안 보여요. 진하기를 올리면 나타나요.</p>
+      <label class="field">글자색<select id="text-tone">
+        <option value="auto">배경색에 맞춰 자동</option>
+        <option value="light">밝은 글자</option>
+        <option value="dark">어두운 글자</option>
+      </select></label>
+      <div id="calendar-color-group">
+        <h3>캘린더 색</h3>
+        <p class="hint">이 달력에서만 바뀌고, 네이버 캘린더의 색은 그대로예요.</p>
+        <div class="colors" id="calendar-colors"></div>
+      </div>
+      <h3>실행</h3>
+      <label class="check"><input type="checkbox" id="auto-start" /> 윈도우 시작할 때 자동 실행</label>
+      <div class="actions">
+        <button type="button" id="open-layout">위치·크기 조절</button>
+        <button type="button" id="open-login">네이버 로그인</button>
+        <button type="button" id="quit">앱 종료</button>
+      </div>
+    </dialog>
+
+    <dialog id="login" aria-labelledby="login-title">
+      <form method="dialog">
+        <h2 id="login-title">네이버 로그인</h2>
+        <p class="hint">평소 비밀번호가 아니라 애플리케이션 비밀번호를 넣어 주세요. 네이버 내정보 → 보안설정 → 2단계 인증 관리에서 만들 수 있어요.</p>
+        <label class="field">네이버 아이디<input name="id" required autocomplete="off" /></label>
+        <label class="field">애플리케이션 비밀번호<input type="password" name="password" required autocomplete="off" /></label>
+        <p class="error" role="alert"></p>
+        <footer>
+          <span class="spacer"></span>
+          <button type="button" data-close>닫기</button>
+          <button type="submit" class="primary">로그인</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <div class="layout" id="layout" hidden>
+      <div class="layout-panel">
+        <p>가운데를 끌면 위치가, 모서리를 끌면 크기가 바뀌어요.</p>
+        <button type="button" id="layout-reset">기본 위치로</button>
+        <button type="button" class="primary" id="layout-done">완료</button>
+      </div>
+    </div>
+  </body>
+</html>

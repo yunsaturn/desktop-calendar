@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.lnk
+
+# 일정 데이터와 비밀 정보는 절대 커밋하지 않는다
+data/
+.env
