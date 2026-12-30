@@ -92,12 +92,12 @@ npm run demo
 ## 구조
 
 ```mermaid
-flowchart LR
+flowchart TB
   R["화면<br/>src/renderer"] <-->|"src/preload<br/>정해진 기능만"| M["메인<br/>src/main"]
   M <--> C["일정 처리<br/>src/core"]
   C <-->|CalDAV| N["네이버 캘린더"]
-  M --> F["암호화한 일정 사본"]
-  C --> K["Windows<br/>자격 증명 관리자"]
+  M --> F["암호화한<br/>일정 사본"]
+  C --> K["Windows 자격<br/>증명 관리자"]
 ```
 
 | 폴더 | 맡은 일 |
